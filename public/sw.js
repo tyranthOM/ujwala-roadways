@@ -1,5 +1,5 @@
 const CACHE_NAME = "ujwala-roadways-shell-v1";
-const SHELL_URLS = ["/", "/invoice", "/companies", "/calibration", "/logo.png"];
+const SHELL_URLS = ["/", "/invoice", "/companies", "/logo.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

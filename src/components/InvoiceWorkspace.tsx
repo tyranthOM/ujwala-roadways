@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { calcInvoiceTotals, formatInvoiceMoney } from "@/lib/invoiceMath";
 import {
@@ -559,18 +558,10 @@ export function InvoiceWorkspace() {
           </p>
         )}
 
-        <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-md p-3 flex flex-wrap items-center justify-between gap-2">
-          <span>
-            Print dialog settings: set Scale to <strong>100%</strong>, Margins
-            to <strong>None</strong>, and turn{" "}
-            <strong>Headers and footers</strong> off.
-          </span>
-          <Link
-            href="/calibration"
-            className="font-medium text-[#2d7a5e] hover:underline"
-          >
-            Calibrate printer
-          </Link>
+        <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-md p-3">
+          Print dialog settings: set Scale to <strong>100%</strong>, Margins to{" "}
+          <strong>None</strong>, and turn <strong>Headers and footers</strong>{" "}
+          off.
         </div>
 
         <div className="flex flex-wrap gap-3">
@@ -620,10 +611,6 @@ export function InvoiceWorkspace() {
           <h2 className="text-sm font-semibold text-slate-900">
             Live A4 Template Preview
           </h2>
-          <span className="text-xs text-slate-500 tabular-nums">
-            Offset X: {calibration.offsetXMm} mm | Y: {calibration.offsetYMm}{" "}
-            mm | Scale: {calibration.scale}
-          </span>
         </div>
 
         <InvoicePrintSheet invoice={liveRecord} calibration={calibration} />

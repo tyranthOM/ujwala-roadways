@@ -8,7 +8,6 @@ import { PwaInstallButton } from "./PwaInstallButton";
 const NAV_ITEMS = [
   { href: "/", label: "Loading" },
   { href: "/invoice", label: "Invoice" },
-  { href: "/calibration", label: "Calibration" },
   { href: "/companies", label: "Companies" },
 ];
 
