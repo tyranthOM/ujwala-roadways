@@ -132,10 +132,24 @@ export function CompanyProfileModal({
             type="text"
             value={gstId}
             maxLength={15}
+            pattern="[A-Za-z0-9]{15}"
             placeholder="15-character GSTIN (e.g. 27AAACM1234F1Z5)"
+            onKeyDown={(e) => {
+              if (
+                e.key.length === 1 &&
+                !e.ctrlKey &&
+                !e.metaKey &&
+                !/^[A-Za-z0-9]$/.test(e.key)
+              ) {
+                e.preventDefault();
+              }
+            }}
             onChange={(e) => setGstId(sanitizeGstInput(e.target.value))}
             className="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm font-mono uppercase bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2d7a5e]/20 focus:border-[#2d7a5e]"
           />
+          <p className="mt-1 text-[11px] text-slate-500">
+            Strict alphanumeric only (A-Z, 0-9).
+          </p>
         </div>
 
         <div>
@@ -155,11 +169,25 @@ export function CompanyProfileModal({
             type="tel"
             inputMode="numeric"
             maxLength={10}
+            pattern="[0-9]{10}"
             value={phone}
             placeholder="10-digit phone number"
+            onKeyDown={(e) => {
+              if (
+                e.key.length === 1 &&
+                !e.ctrlKey &&
+                !e.metaKey &&
+                !/^[0-9]$/.test(e.key)
+              ) {
+                e.preventDefault();
+              }
+            }}
             onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
             className="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm bg-white border border-slate-300 rounded-md tabular-nums focus:outline-none focus:ring-2 focus:ring-[#2d7a5e]/20 focus:border-[#2d7a5e]"
           />
+          <p className="mt-1 text-[11px] text-slate-500">
+            Strict numeric only (0-9).
+          </p>
         </div>
 
         {error && (
