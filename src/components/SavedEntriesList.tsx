@@ -79,7 +79,7 @@ export function SavedEntriesList({
                     onClick={() => onQuotation(entry)}
                     className="min-h-[36px] px-3 py-1.5 text-xs font-medium text-[#2d7a5e] bg-white border border-[#2d7a5e]/40 hover:bg-[#2d7a5e] hover:text-white rounded-md transition-colors"
                   >
-                    Quotation
+                    Loading
                   </button>
                   <button
                     type="button"

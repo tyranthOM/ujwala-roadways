@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Quotation" },
+  { href: "/", label: "Loading" },
   { href: "/invoice", label: "Invoice" },
   { href: "/calibration", label: "Calibration" },
   { href: "/companies", label: "Companies" },
@@ -21,7 +21,7 @@ export function Header() {
         ? "Printer alignment calibration"
         : pathname === "/companies"
           ? "Company profiles"
-          : "Quotation and dispatch entry";
+          : "Loading and dispatch entry";
 
   return (
     <header className="no-print border-b border-slate-200 bg-white">

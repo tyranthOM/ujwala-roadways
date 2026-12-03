@@ -30,13 +30,13 @@ export function QuotationPreview({ entry, onClose }: QuotationPreviewProps) {
 
   return (
     <section
-      aria-label="Printable quotation summary"
+      aria-label="Printable loading summary"
       className="print-only-container bg-white border border-slate-300 rounded-md p-5 sm:p-8 space-y-6"
     >
       <div className="no-print flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
         <div>
           <h2 className="text-base font-semibold text-slate-900">
-            Quotation Summary
+            Loading Summary
           </h2>
           <p className="text-xs text-slate-500">
             Ready to print or save as PDF
@@ -74,7 +74,7 @@ export function QuotationPreview({ entry, onClose }: QuotationPreviewProps) {
               Running Remaining
             </p>
             <p className="text-xs text-slate-500">
-              Dispatch and Quotation Summary
+              Dispatch and Loading Summary
             </p>
             <p className="text-xs text-slate-500 mt-0.5">
               Contact: 7715939937 | ujwalaroadways26@gmail.com

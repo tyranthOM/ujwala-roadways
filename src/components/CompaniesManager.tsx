@@ -40,7 +40,7 @@ export function CompaniesManager() {
             href="/"
             className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:border-slate-400 rounded-md transition-colors inline-flex items-center"
           >
-            Back to Quotation
+            Back to Loading
           </Link>
           <button
             type="button"

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "Ujwala Roadways | Running Remaining",
   description:
-    "Quotation and dispatch entry log for Ujwala Roadways transport and logistics.",
+    "Loading and dispatch entry log for Ujwala Roadways transport and logistics.",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },

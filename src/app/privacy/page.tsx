@@ -29,7 +29,7 @@ export default function PrivacyPolicyPage() {
           1. Information Entered in This Application
         </h2>
         <p>
-          This quotation and dispatch entry tool records company names, party
+          This loading and dispatch entry tool records company names, party
           names, bill numbers, bale counts, bale numbers, transport details, LR
           numbers, dispatch dates, and optional party add-on notes entered by
           authorized Ujwala Roadways staff or agents.

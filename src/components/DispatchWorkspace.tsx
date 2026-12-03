@@ -428,7 +428,7 @@ export function DispatchWorkspace() {
             onClick={handleGenerateQuotation}
             className="min-h-[46px] px-5 py-2.5 text-sm font-semibold text-[#2c3a40] bg-white border border-slate-300 hover:border-[#2d7a5e] hover:text-[#2d7a5e] rounded-md transition-colors"
           >
-            Generate quotation
+            Generate loading
           </button>
 
           <button
