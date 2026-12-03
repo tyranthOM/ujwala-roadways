@@ -14,6 +14,15 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+@page invoicePage {
+  size: A4 portrait;
+  margin: 0;
+}
+
+.invoice-print-only {
+  display: none;
+}
+
 @media print {
   @page {
     size: A4 portrait;
@@ -23,6 +32,8 @@ body {
   body {
     background: #ffffff !important;
     color: #111827 !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   .no-print {
@@ -38,5 +49,23 @@ body {
     box-shadow: none !important;
     padding: 0 !important;
     margin: 0 !important;
+  }
+
+  .invoice-print-only {
+    display: block !important;
+  }
+
+  .invoice-print-page {
+    page: invoicePage;
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    overflow: hidden;
+    background: transparent !important;
+  }
+
+  .invoice-print-page-break {
+    break-after: page;
+    page-break-after: always;
   }
 }

@@ -1,4 +1,5 @@
 import type { DispatchEntry } from "@/types/dispatch";
+import type { CalibrationSettings, InvoiceRecord } from "@/types/invoice";
 
 export interface DispatchStorage {
   listEntries(): DispatchEntry[];
@@ -10,65 +11,38 @@ export interface DispatchStorage {
   getServerSnapshot(): DispatchEntry[];
 }
 
-const STORAGE_KEY = "ujwala_roadways_dispatch_entries_v1";
-const EMPTY_ENTRIES: DispatchEntry[] = [];
+export interface InvoiceStorage {
+  listInvoices(): InvoiceRecord[];
+  saveInvoice(invoice: InvoiceRecord): InvoiceRecord[];
+  deleteInvoice(id: string): InvoiceRecord[];
+  subscribe(listener: () => void): () => void;
+  getServerSnapshot(): InvoiceRecord[];
+}
+
+export interface CalibrationStorage {
+  getCalibration(): CalibrationSettings;
+  saveCalibration(settings: CalibrationSettings): CalibrationSettings;
+  resetCalibration(): CalibrationSettings;
+  subscribe(listener: () => void): () => void;
+  getServerSnapshot(): CalibrationSettings;
+}
+
+const DISPATCH_STORAGE_KEY = "ujwala_roadways_dispatch_entries_v1";
+const INVOICE_STORAGE_KEY = "ujwala_roadways_invoices_v1";
+const CALIBRATION_STORAGE_KEY = "ujwala_roadways_printer_calibration_v1";
+
+const EMPTY_DISPATCH_ENTRIES: DispatchEntry[] = [];
+const EMPTY_INVOICES: InvoiceRecord[] = [];
+export const DEFAULT_CALIBRATION: CalibrationSettings = {
+  offsetXMm: 0,
+  offsetYMm: 0,
+  scale: 1,
+};
 
 function isBrowser(): boolean {
   return (
     typeof window !== "undefined" && typeof window.localStorage !== "undefined"
   );
-}
-
-let cachedRaw: string | null = null;
-let cachedParsed: DispatchEntry[] = EMPTY_ENTRIES;
-const listeners = new Set<() => void>();
-
-function notifyListeners(): void {
-  listeners.forEach((listener) => listener());
-}
-
-function readRawEntries(): DispatchEntry[] {
-  if (!isBrowser()) return EMPTY_ENTRIES;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === cachedRaw) {
-      return cachedParsed;
-    }
-    cachedRaw = raw;
-    if (!raw) {
-      cachedParsed = EMPTY_ENTRIES;
-      return cachedParsed;
-    }
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      cachedParsed = EMPTY_ENTRIES;
-      return cachedParsed;
-    }
-    cachedParsed = parsed.filter(
-      (item): item is DispatchEntry =>
-        typeof item === "object" &&
-        item !== null &&
-        typeof (item as DispatchEntry).id === "string" &&
-        typeof (item as DispatchEntry).company === "string" &&
-        Array.isArray((item as DispatchEntry).parties)
-    );
-    return cachedParsed;
-  } catch {
-    return EMPTY_ENTRIES;
-  }
-}
-
-function writeRawEntries(entries: DispatchEntry[]): void {
-  if (!isBrowser()) return;
-  try {
-    const serialized = JSON.stringify(entries);
-    window.localStorage.setItem(STORAGE_KEY, serialized);
-    cachedRaw = serialized;
-    cachedParsed = entries;
-    notifyListeners();
-  } catch {
-    // Ignore quota errors cleanly; UI remains responsive
-  }
 }
 
 export function collectUniqueValues(values: string[]): string[] {
@@ -86,64 +60,313 @@ export function collectUniqueValues(values: string[]): string[] {
   return result;
 }
 
+// --- Dispatch Entries Storage ---
+let dispatchCachedRaw: string | null = null;
+let dispatchCachedParsed: DispatchEntry[] = EMPTY_DISPATCH_ENTRIES;
+const dispatchListeners = new Set<() => void>();
+
+function readRawDispatchEntries(): DispatchEntry[] {
+  if (!isBrowser()) return EMPTY_DISPATCH_ENTRIES;
+  try {
+    const raw = window.localStorage.getItem(DISPATCH_STORAGE_KEY);
+    if (raw === dispatchCachedRaw) return dispatchCachedParsed;
+    dispatchCachedRaw = raw;
+    if (!raw) {
+      dispatchCachedParsed = EMPTY_DISPATCH_ENTRIES;
+      return dispatchCachedParsed;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      dispatchCachedParsed = EMPTY_DISPATCH_ENTRIES;
+      return dispatchCachedParsed;
+    }
+    dispatchCachedParsed = parsed.filter(
+      (item): item is DispatchEntry =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof (item as DispatchEntry).id === "string" &&
+        typeof (item as DispatchEntry).company === "string" &&
+        Array.isArray((item as DispatchEntry).parties)
+    );
+    return dispatchCachedParsed;
+  } catch {
+    return EMPTY_DISPATCH_ENTRIES;
+  }
+}
+
+function writeRawDispatchEntries(entries: DispatchEntry[]): void {
+  if (!isBrowser()) return;
+  try {
+    const serialized = JSON.stringify(entries);
+    window.localStorage.setItem(DISPATCH_STORAGE_KEY, serialized);
+    dispatchCachedRaw = serialized;
+    dispatchCachedParsed = entries;
+    dispatchListeners.forEach((l) => l());
+  } catch {
+    // Ignore quota errors cleanly
+  }
+}
+
 class LocalDispatchStorage implements DispatchStorage {
   listEntries(): DispatchEntry[] {
-    return readRawEntries();
+    return readRawDispatchEntries();
   }
 
   saveEntry(entry: DispatchEntry): DispatchEntry[] {
-    const existing = readRawEntries();
+    const existing = readRawDispatchEntries();
     const index = existing.findIndex((item) => item.id === entry.id);
     const updated =
       index >= 0
         ? [entry, ...existing.filter((item) => item.id !== entry.id)]
         : [entry, ...existing];
-    writeRawEntries(updated);
+    writeRawDispatchEntries(updated);
     return updated;
   }
 
   deleteEntry(id: string): DispatchEntry[] {
-    const existing = readRawEntries();
-    const updated = existing.filter((item) => item.id !== id);
-    writeRawEntries(updated);
+    const updated = readRawDispatchEntries().filter((item) => item.id !== id);
+    writeRawDispatchEntries(updated);
     return updated;
   }
 
   getCompanySuggestions(): string[] {
-    return collectUniqueValues(readRawEntries().map((entry) => entry.company));
+    return collectUniqueValues(
+      readRawDispatchEntries().map((entry) => entry.company)
+    );
   }
 
   getTransportSuggestions(): string[] {
-    return collectUniqueValues(readRawEntries().map((entry) => entry.transport));
+    return collectUniqueValues(
+      readRawDispatchEntries().map((entry) => entry.transport)
+    );
   }
 
   subscribe(listener: () => void): () => void {
-    listeners.add(listener);
+    dispatchListeners.add(listener);
     if (isBrowser()) {
       const handleStorage = (event: StorageEvent) => {
-        if (event.key === STORAGE_KEY) {
-          cachedRaw = null;
+        if (event.key === DISPATCH_STORAGE_KEY) {
+          dispatchCachedRaw = null;
           listener();
         }
       };
       window.addEventListener("storage", handleStorage);
       return () => {
-        listeners.delete(listener);
+        dispatchListeners.delete(listener);
         window.removeEventListener("storage", handleStorage);
       };
     }
     return () => {
-      listeners.delete(listener);
+      dispatchListeners.delete(listener);
     };
   }
 
   getServerSnapshot(): DispatchEntry[] {
-    return EMPTY_ENTRIES;
+    return EMPTY_DISPATCH_ENTRIES;
   }
 }
 
-/**
- * Active storage adapter. Swap LocalDispatchStorage for an API/Postgres
- * implementation here without changing UI components.
- */
+// --- Invoice Storage ---
+let invoiceCachedRaw: string | null = null;
+let invoiceCachedParsed: InvoiceRecord[] = EMPTY_INVOICES;
+const invoiceListeners = new Set<() => void>();
+
+function readRawInvoices(): InvoiceRecord[] {
+  if (!isBrowser()) return EMPTY_INVOICES;
+  try {
+    const raw = window.localStorage.getItem(INVOICE_STORAGE_KEY);
+    if (raw === invoiceCachedRaw) return invoiceCachedParsed;
+    invoiceCachedRaw = raw;
+    if (!raw) {
+      invoiceCachedParsed = EMPTY_INVOICES;
+      return invoiceCachedParsed;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      invoiceCachedParsed = EMPTY_INVOICES;
+      return invoiceCachedParsed;
+    }
+    invoiceCachedParsed = parsed.filter(
+      (item): item is InvoiceRecord =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof (item as InvoiceRecord).id === "string" &&
+        typeof (item as InvoiceRecord).invoiceNo === "string" &&
+        Array.isArray((item as InvoiceRecord).items)
+    );
+    return invoiceCachedParsed;
+  } catch {
+    return EMPTY_INVOICES;
+  }
+}
+
+function writeRawInvoices(invoices: InvoiceRecord[]): void {
+  if (!isBrowser()) return;
+  try {
+    const serialized = JSON.stringify(invoices);
+    window.localStorage.setItem(INVOICE_STORAGE_KEY, serialized);
+    invoiceCachedRaw = serialized;
+    invoiceCachedParsed = invoices;
+    invoiceListeners.forEach((l) => l());
+  } catch {
+    // Ignore quota errors cleanly
+  }
+}
+
+class LocalInvoiceStorage implements InvoiceStorage {
+  listInvoices(): InvoiceRecord[] {
+    return readRawInvoices();
+  }
+
+  saveInvoice(invoice: InvoiceRecord): InvoiceRecord[] {
+    const existing = readRawInvoices();
+    const updated = [
+      invoice,
+      ...existing.filter((item) => item.id !== invoice.id),
+    ];
+    writeRawInvoices(updated);
+    return updated;
+  }
+
+  deleteInvoice(id: string): InvoiceRecord[] {
+    const updated = readRawInvoices().filter((item) => item.id !== id);
+    writeRawInvoices(updated);
+    return updated;
+  }
+
+  subscribe(listener: () => void): () => void {
+    invoiceListeners.add(listener);
+    if (isBrowser()) {
+      const handleStorage = (event: StorageEvent) => {
+        if (event.key === INVOICE_STORAGE_KEY) {
+          invoiceCachedRaw = null;
+          listener();
+        }
+      };
+      window.addEventListener("storage", handleStorage);
+      return () => {
+        invoiceListeners.delete(listener);
+        window.removeEventListener("storage", handleStorage);
+      };
+    }
+    return () => {
+      invoiceListeners.delete(listener);
+    };
+  }
+
+  getServerSnapshot(): InvoiceRecord[] {
+    return EMPTY_INVOICES;
+  }
+}
+
+// --- Printer Calibration Storage ---
+let calibCachedRaw: string | null = null;
+let calibCachedParsed: CalibrationSettings = DEFAULT_CALIBRATION;
+const calibListeners = new Set<() => void>();
+
+function readRawCalibration(): CalibrationSettings {
+  if (!isBrowser()) return DEFAULT_CALIBRATION;
+  try {
+    const raw = window.localStorage.getItem(CALIBRATION_STORAGE_KEY);
+    if (raw === calibCachedRaw) return calibCachedParsed;
+    calibCachedRaw = raw;
+    if (!raw) {
+      calibCachedParsed = DEFAULT_CALIBRATION;
+      return calibCachedParsed;
+    }
+    const parsed = JSON.parse(raw) as Partial<CalibrationSettings>;
+    calibCachedParsed = {
+      offsetXMm: Number.isFinite(parsed.offsetXMm) ? Number(parsed.offsetXMm) : 0,
+      offsetYMm: Number.isFinite(parsed.offsetYMm) ? Number(parsed.offsetYMm) : 0,
+      scale:
+        Number.isFinite(parsed.scale) && Number(parsed.scale) > 0
+          ? Number(parsed.scale)
+          : 1,
+    };
+    return calibCachedParsed;
+  } catch {
+    return DEFAULT_CALIBRATION;
+  }
+}
+
+function writeRawCalibration(settings: CalibrationSettings): void {
+  if (!isBrowser()) return;
+  try {
+    const serialized = JSON.stringify(settings);
+    window.localStorage.setItem(CALIBRATION_STORAGE_KEY, serialized);
+    calibCachedRaw = serialized;
+    calibCachedParsed = settings;
+    calibListeners.forEach((l) => l());
+  } catch {
+    // Ignore quota errors cleanly
+  }
+}
+
+class LocalCalibrationStorage implements CalibrationStorage {
+  getCalibration(): CalibrationSettings {
+    return readRawCalibration();
+  }
+
+  saveCalibration(settings: CalibrationSettings): CalibrationSettings {
+    writeRawCalibration(settings);
+    return settings;
+  }
+
+  resetCalibration(): CalibrationSettings {
+    writeRawCalibration(DEFAULT_CALIBRATION);
+    return DEFAULT_CALIBRATION;
+  }
+
+  subscribe(listener: () => void): () => void {
+    calibListeners.add(listener);
+    if (isBrowser()) {
+      const handleStorage = (event: StorageEvent) => {
+        if (event.key === CALIBRATION_STORAGE_KEY) {
+          calibCachedRaw = null;
+          listener();
+        }
+      };
+      window.addEventListener("storage", handleStorage);
+      return () => {
+        calibListeners.delete(listener);
+        window.removeEventListener("storage", handleStorage);
+      };
+    }
+    return () => {
+      calibListeners.delete(listener);
+    };
+  }
+
+  getServerSnapshot(): CalibrationSettings {
+    return DEFAULT_CALIBRATION;
+  }
+}
+
+export function getCombinedPartySuggestions(
+  dispatches: DispatchEntry[],
+  invoices: InvoiceRecord[]
+): string[] {
+  const fromDispatches = dispatches.flatMap((d) =>
+    d.parties.map((p) => p.name)
+  );
+  const fromInvoices = invoices.map((inv) => inv.partyName);
+  return collectUniqueValues([...fromInvoices, ...fromDispatches]);
+}
+
+export function getPartyAddressLookup(
+  invoices: InvoiceRecord[]
+): Record<string, string> {
+  const map: Record<string, string> = {};
+  for (const inv of invoices) {
+    const key = inv.partyName.trim().toLowerCase();
+    if (key && inv.partyAddress.trim() && !map[key]) {
+      map[key] = inv.partyAddress;
+    }
+  }
+  return map;
+}
+
 export const dispatchStorage: DispatchStorage = new LocalDispatchStorage();
+export const invoiceStorage: InvoiceStorage = new LocalInvoiceStorage();
+export const calibrationStorage: CalibrationStorage =
+  new LocalCalibrationStorage();

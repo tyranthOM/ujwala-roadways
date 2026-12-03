@@ -1,7 +1,25 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const NAV_ITEMS = [
+  { href: "/", label: "Quotation" },
+  { href: "/invoice", label: "Invoice" },
+  { href: "/calibration", label: "Calibration" },
+];
 
 export function Header() {
+  const pathname = usePathname();
+
+  const subtitle =
+    pathname === "/invoice"
+      ? "Pre-printed GST Tax Invoice"
+      : pathname === "/calibration"
+        ? "Printer alignment calibration"
+        : "Quotation and dispatch entry";
+
   return (
     <header className="no-print border-b border-slate-200 bg-white">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
@@ -18,28 +36,47 @@ export function Header() {
             <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-[#2c3a40]">
               Running Remaining
             </h1>
-            <p className="text-xs text-slate-500">
-              Quotation and dispatch entry
-            </p>
+            <p className="text-xs text-slate-500">{subtitle}</p>
           </div>
         </Link>
 
-        <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1 sm:text-right">
-          <a
-            href="tel:7715939937"
-            className="hover:text-[#2d7a5e] transition-colors"
-          >
-            Contact: <span className="font-medium text-slate-700">7715939937</span>
-          </a>
-          <span className="text-slate-300" aria-hidden="true">
-            |
-          </span>
-          <a
-            href="mailto:ujwalaroadways26@gmail.com"
-            className="font-medium text-slate-700 hover:text-[#2d7a5e] transition-colors"
-          >
-            ujwalaroadways26@gmail.com
-          </a>
+        <div className="flex flex-wrap items-center gap-5">
+          <nav aria-label="Primary navigation" className="flex items-center gap-4">
+            {NAV_ITEMS.map((item) => {
+              const isActive = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`py-1.5 text-sm font-medium border-b-2 transition-colors ${
+                    isActive
+                      ? "border-[#2d7a5e] text-[#2d7a5e]"
+                      : "border-transparent text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="hidden md:flex text-xs text-slate-500 items-center gap-x-3 border-l border-slate-200 pl-4">
+            <a
+              href="tel:7715939937"
+              className="hover:text-[#2d7a5e] transition-colors"
+            >
+              <span className="font-medium text-slate-700">7715939937</span>
+            </a>
+            <span className="text-slate-300" aria-hidden="true">
+              |
+            </span>
+            <a
+              href="mailto:ujwalaroadways26@gmail.com"
+              className="font-medium text-slate-700 hover:text-[#2d7a5e] transition-colors"
+            >
+              ujwalaroadways26@gmail.com
+            </a>
+          </div>
         </div>
       </div>
     </header>
