@@ -68,7 +68,7 @@ export function QuotationPreview({ entry, onClose }: QuotationPreviewProps) {
               Dispatch and Quotation Summary
             </p>
             <p className="text-xs text-slate-500 mt-0.5">
-              Contact: 7715939937
+              Contact: 7715939937 | ujwalaroadways26@gmail.com
             </p>
           </div>
         </div>

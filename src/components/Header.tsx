@@ -24,8 +24,22 @@ export function Header() {
           </div>
         </Link>
 
-        <div className="text-xs text-slate-500">
-          Contact: <span className="font-medium text-slate-700">7715939937</span>
+        <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1 sm:text-right">
+          <a
+            href="tel:7715939937"
+            className="hover:text-[#2d7a5e] transition-colors"
+          >
+            Contact: <span className="font-medium text-slate-700">7715939937</span>
+          </a>
+          <span className="text-slate-300" aria-hidden="true">
+            |
+          </span>
+          <a
+            href="mailto:ujwalaroadways26@gmail.com"
+            className="font-medium text-slate-700 hover:text-[#2d7a5e] transition-colors"
+          >
+            ujwalaroadways26@gmail.com
+          </a>
         </div>
       </div>
     </header>

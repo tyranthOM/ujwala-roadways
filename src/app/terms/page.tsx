@@ -63,7 +63,21 @@ export default function TermsPage() {
         <h2 className="text-base font-semibold text-slate-900">4. Contact</h2>
         <p>
           For dispatch inquiries or booking clarifications, contact Ujwala
-          Roadways at 7715939937.
+          Roadways at{" "}
+          <a
+            href="tel:7715939937"
+            className="font-medium text-slate-900 hover:text-[#2d7a5e] underline"
+          >
+            7715939937
+          </a>{" "}
+          or{" "}
+          <a
+            href="mailto:ujwalaroadways26@gmail.com"
+            className="font-medium text-slate-900 hover:text-[#2d7a5e] underline"
+          >
+            ujwalaroadways26@gmail.com
+          </a>
+          .
         </p>
       </section>
     </article>

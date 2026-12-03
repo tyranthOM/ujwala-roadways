@@ -64,7 +64,21 @@ export default function PrivacyPolicyPage() {
         <h2 className="text-base font-semibold text-slate-900">4. Contact</h2>
         <p>
           For questions regarding dispatch records or privacy practices at
-          Ujwala Roadways, call 7715939937.
+          Ujwala Roadways, call{" "}
+          <a
+            href="tel:7715939937"
+            className="font-medium text-slate-900 hover:text-[#2d7a5e] underline"
+          >
+            7715939937
+          </a>{" "}
+          or email{" "}
+          <a
+            href="mailto:ujwalaroadways26@gmail.com"
+            className="font-medium text-slate-900 hover:text-[#2d7a5e] underline"
+          >
+            ujwalaroadways26@gmail.com
+          </a>
+          .
         </p>
       </section>
     </article>
