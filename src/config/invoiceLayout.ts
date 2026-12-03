@@ -22,6 +22,7 @@ export interface InvoiceLayoutConfig {
   page: {
     widthMm: number;
     heightMm: number;
+    marginMm: number;
     maxRows: number;
   };
   copyMarks: {
@@ -60,13 +61,14 @@ export const INVOICE_LAYOUT: InvoiceLayoutConfig = {
   page: {
     widthMm: 210,
     heightMm: 297,
+    marginMm: 10,
     maxRows: 25,
   },
   copyMarks: {
     markerText: "✓",
-    Original: { x: 158, y: 12, width: 8, height: 5, fontSizePt: 10.5, align: "center", bold: true },
-    Duplicate: { x: 175, y: 12, width: 8, height: 5, fontSizePt: 10.5, align: "center", bold: true },
-    Triplicate: { x: 193, y: 12, width: 8, height: 5, fontSizePt: 10.5, align: "center", bold: true },
+    Original: { x: 156, y: 12, width: 8, height: 5, fontSizePt: 10.5, align: "center", bold: true },
+    Duplicate: { x: 173, y: 12, width: 8, height: 5, fontSizePt: 10.5, align: "center", bold: true },
+    Triplicate: { x: 190, y: 12, width: 8, height: 5, fontSizePt: 10.5, align: "center", bold: true },
   },
   fields: {
     invoiceNo: { x: 152, y: 49, width: 46, height: 6, fontSizePt: 10.5, align: "left" },

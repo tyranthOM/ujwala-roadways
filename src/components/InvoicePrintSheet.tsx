@@ -102,7 +102,8 @@ function A4SheetContent({
   calibration,
   calibrationMode,
   isPreview,
-  templateMissing,
+  templateStatus,
+  onTemplateLoad,
   onTemplateError,
 }: {
   invoice?: InvoiceRecord;
@@ -110,7 +111,8 @@ function A4SheetContent({
   calibration: CalibrationSettings;
   calibrationMode: boolean;
   isPreview: boolean;
-  templateMissing: boolean;
+  templateStatus: "loading" | "loaded" | "missing";
+  onTemplateLoad: () => void;
   onTemplateError: () => void;
 }) {
   const { page, copyMarks, fields, table } = INVOICE_LAYOUT;
@@ -126,11 +128,12 @@ function A4SheetContent({
         backgroundColor: isPreview ? "#ffffff" : "transparent",
       }}
     >
-      {isPreview && !templateMissing && (
+      {isPreview && templateStatus !== "missing" && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src="/invoice-template.png"
-          alt="Pre-printed GST invoice template preview"
+          alt=""
+          onLoad={onTemplateLoad}
           onError={onTemplateError}
           className="no-print pointer-events-none select-none"
           style={{
@@ -139,9 +142,59 @@ function A4SheetContent({
             width: `${page.widthMm}mm`,
             height: `${page.heightMm}mm`,
             objectFit: "fill",
-            opacity: 0.32,
+            opacity: templateStatus === "loaded" ? 0.32 : 0,
           }}
         />
+      )}
+
+      {isPreview && (
+        <div
+          className="no-print pointer-events-none"
+          style={{
+            position: "absolute",
+            left: `${page.marginMm}mm`,
+            top: `${page.marginMm}mm`,
+            right: `${page.marginMm}mm`,
+            bottom: `${page.marginMm}mm`,
+            border: "0.3mm dashed #cbd5e1",
+            boxSizing: "border-box",
+          }}
+        >
+          {templateStatus !== "loaded" && !calibrationMode && (
+            <>
+              <div
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  top: `${table.startY - page.marginMm - 6}mm`,
+                  height: "5.5mm",
+                  borderTop: "0.25mm solid #e2e8f0",
+                  borderBottom: "0.25mm solid #e2e8f0",
+                  display: "flex",
+                }}
+              >
+                {table.columns.map((col) => (
+                  <div
+                    key={`hdr-${col.key}`}
+                    style={{
+                      position: "absolute",
+                      left: `${col.x - page.marginMm}mm`,
+                      width: `${col.width}mm`,
+                      fontSize: "7.5pt",
+                      fontFamily: "Arial, Helvetica, sans-serif",
+                      color: "#94a3b8",
+                      textAlign: col.align,
+                      lineHeight: "5.5mm",
+                    }}
+                  >
+                    {col.label}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       )}
 
       <div
@@ -412,7 +465,9 @@ export function InvoicePrintSheet({
   calibrationMode = false,
   previewScale = 0.56,
 }: InvoicePrintSheetProps) {
-  const [templateMissing, setTemplateMissing] = useState(false);
+  const [templateStatus, setTemplateStatus] = useState<
+    "loading" | "loaded" | "missing"
+  >("loading");
   const pages: CopyType[] =
     calibrationMode || !invoice
       ? ["Original"]
@@ -425,16 +480,15 @@ export function InvoicePrintSheet({
     <>
       {/* On-screen Live Preview */}
       <div className="no-print space-y-4">
-        {templateMissing && (
+        {templateStatus === "missing" && (
           <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3.5 py-2.5">
             Template image not found at{" "}
             <code className="font-mono">/public/invoice-template.png</code>.
-            Add your scanned pre-printed A4 image there to overlay live text
-            directly on your paper.
+            Showing A4 10 mm page margin guides until you upload your scan.
           </div>
         )}
 
-        <div className="space-y-4 overflow-x-auto pb-2">
+        <div className="space-y-4 overflow-x-auto bg-slate-50 border border-slate-200 rounded-md p-4">
           {pages.map((copyLabel) => (
             <div key={`preview-${copyLabel}`} className="space-y-1.5">
               {pages.length > 1 && (
@@ -458,8 +512,9 @@ export function InvoicePrintSheet({
                     calibration={calibration}
                     calibrationMode={calibrationMode}
                     isPreview
-                    templateMissing={templateMissing}
-                    onTemplateError={() => setTemplateMissing(true)}
+                    templateStatus={templateStatus}
+                    onTemplateLoad={() => setTemplateStatus("loaded")}
+                    onTemplateError={() => setTemplateStatus("missing")}
                   />
                 </div>
               </div>
@@ -483,8 +538,9 @@ export function InvoicePrintSheet({
               calibration={calibration}
               calibrationMode={calibrationMode}
               isPreview={false}
-              templateMissing={templateMissing}
-              onTemplateError={() => setTemplateMissing(true)}
+              templateStatus={templateStatus}
+              onTemplateLoad={() => setTemplateStatus("loaded")}
+              onTemplateError={() => setTemplateStatus("missing")}
             />
           </div>
         ))}
