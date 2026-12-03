@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import { useSyncExternalStore } from "react";
 import { parseBaleNumbers } from "@/lib/bales";
+import { companyStorage, findCompanyByName } from "@/lib/storage";
 import type { DispatchEntry } from "@/types/dispatch";
 
 interface QuotationPreviewProps {
@@ -10,6 +12,13 @@ interface QuotationPreviewProps {
 }
 
 export function QuotationPreview({ entry, onClose }: QuotationPreviewProps) {
+  const companies = useSyncExternalStore(
+    (listener) => companyStorage.subscribe(listener),
+    () => companyStorage.listCompanies(),
+    () => companyStorage.getServerSnapshot()
+  );
+  const companyProfile = findCompanyByName(companies, entry.company);
+
   const totalBales = entry.parties.reduce((acc, party) => {
     const manual = Number(party.baleCount);
     if (party.baleCount.trim() !== "" && Number.isFinite(manual) && manual > 0) {
@@ -103,6 +112,13 @@ export function QuotationPreview({ entry, onClose }: QuotationPreviewProps) {
           <p className="text-base font-semibold text-slate-900 mt-0.5">
             {entry.company}
           </p>
+          {companyProfile && (companyProfile.gstId || companyProfile.phone) && (
+            <p className="text-xs text-slate-600 mt-0.5">
+              {companyProfile.gstId ? `GST ID: ${companyProfile.gstId}` : ""}
+              {companyProfile.gstId && companyProfile.phone ? " | " : ""}
+              {companyProfile.phone ? `Phone: ${companyProfile.phone}` : ""}
+            </p>
+          )}
         </div>
         <div className="text-sm text-slate-700">
           <span className="text-slate-500 mr-1.5">Parties:</span>

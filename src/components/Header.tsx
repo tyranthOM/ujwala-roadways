@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { href: "/", label: "Quotation" },
   { href: "/invoice", label: "Invoice" },
   { href: "/calibration", label: "Calibration" },
+  { href: "/companies", label: "Companies" },
 ];
 
 export function Header() {
@@ -18,7 +19,9 @@ export function Header() {
       ? "Pre-printed GST Tax Invoice"
       : pathname === "/calibration"
         ? "Printer alignment calibration"
-        : "Quotation and dispatch entry";
+        : pathname === "/companies"
+          ? "Company profiles"
+          : "Quotation and dispatch entry";
 
   return (
     <header className="no-print border-b border-slate-200 bg-white">

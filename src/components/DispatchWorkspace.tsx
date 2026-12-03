@@ -1,19 +1,27 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { getTodayDDMM } from "@/lib/date";
-import { collectUniqueValues, dispatchStorage } from "@/lib/storage";
+import {
+  collectUniqueValues,
+  companyStorage,
+  dispatchStorage,
+  findCompanyByName,
+} from "@/lib/storage";
 import {
   sanitizeEntryForSave,
   validateDispatchForm,
   type ValidationErrors,
 } from "@/lib/validation";
+import type { CompanyProfile } from "@/types/company";
 import type {
   DispatchEntry,
   DispatchFormState,
   PartyDraft,
 } from "@/types/dispatch";
 import { AutocompleteInput } from "./AutocompleteInput";
+import { CompanyProfileModal } from "./CompanyProfileModal";
 import { DatePickerDDMM } from "./DatePickerDDMM";
 import { PartyRow } from "./PartyRow";
 import { QuotationPreview } from "./QuotationPreview";
@@ -61,11 +69,22 @@ export function DispatchWorkspace() {
   const [quotationEntry, setQuotationEntry] = useState<DispatchEntry | null>(
     null
   );
+  const [companyModalState, setCompanyModalState] = useState<{
+    open: boolean;
+    profile: CompanyProfile | null;
+    prefillName?: string;
+  }>({ open: false, profile: null });
 
   const entries = useSyncExternalStore(
     (listener) => dispatchStorage.subscribe(listener),
     () => dispatchStorage.listEntries(),
     () => dispatchStorage.getServerSnapshot()
+  );
+
+  const companies = useSyncExternalStore(
+    (listener) => companyStorage.subscribe(listener),
+    () => companyStorage.listCompanies(),
+    () => companyStorage.getServerSnapshot()
   );
 
   const todayDDMM = useSyncExternalStore(
@@ -75,8 +94,17 @@ export function DispatchWorkspace() {
   );
 
   const companySuggestions = useMemo(
-    () => collectUniqueValues(entries.map((entry) => entry.company)),
-    [entries]
+    () =>
+      collectUniqueValues([
+        ...companies.map((c) => c.name),
+        ...entries.map((entry) => entry.company),
+      ]),
+    [companies, entries]
+  );
+
+  const matchedCompanyProfile = useMemo(
+    () => findCompanyByName(companies, form.company),
+    [companies, form.company]
   );
 
   const transportSuggestions = useMemo(
@@ -205,10 +233,33 @@ export function DispatchWorkspace() {
         className="lg:col-span-7 space-y-6"
       >
         <section className="border border-slate-200 rounded-md bg-white p-4 sm:p-5 space-y-4">
-          <div className="pb-2 border-b border-slate-100">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-slate-100">
             <h2 className="text-base font-semibold text-slate-900">
               1. Company
             </h2>
+            <div className="flex items-center gap-3">
+              {companies.length > 0 && (
+                <Link
+                  href="/companies"
+                  className="text-xs font-medium text-slate-600 hover:text-[#2d7a5e] transition-colors"
+                >
+                  All profiles ({companies.length})
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  setCompanyModalState({
+                    open: true,
+                    profile: null,
+                    prefillName: matchedCompanyProfile ? "" : form.company.trim(),
+                  })
+                }
+                className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#2d7a5e] bg-white border border-[#2d7a5e] hover:bg-[#2d7a5e] hover:text-white rounded-md transition-colors"
+              >
+                Add company
+              </button>
+            </div>
           </div>
 
           <AutocompleteInput
@@ -222,6 +273,56 @@ export function DispatchWorkspace() {
             required
             error={errors.company}
           />
+
+          {matchedCompanyProfile ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50 border border-slate-200 rounded-md px-3 py-2">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-600">
+                <span>
+                  GST ID:{" "}
+                  <strong className="font-mono text-slate-800">
+                    {matchedCompanyProfile.gstId || "Not set"}
+                  </strong>
+                </span>
+                <span>
+                  Phone:{" "}
+                  <strong className="tabular-nums text-slate-800">
+                    {matchedCompanyProfile.phone || "Not set"}
+                  </strong>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setCompanyModalState({
+                    open: true,
+                    profile: matchedCompanyProfile,
+                  })
+                }
+                className="font-semibold text-[#2d7a5e] hover:underline"
+              >
+                Edit profile
+              </button>
+            </div>
+          ) : (
+            form.company.trim().length > 0 && (
+              <div className="flex items-center justify-between text-xs text-slate-500">
+                <span>No saved GST ID or phone for this company yet.</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCompanyModalState({
+                      open: true,
+                      profile: null,
+                      prefillName: form.company.trim(),
+                    })
+                  }
+                  className="font-semibold text-[#2d7a5e] hover:underline"
+                >
+                  Save as company profile
+                </button>
+              </div>
+            )
+          )}
         </section>
 
         <section className="border border-slate-200 rounded-md bg-white p-4 sm:p-5 space-y-4">
@@ -349,6 +450,19 @@ export function DispatchWorkspace() {
           onDelete={handleDeleteEntry}
         />
       </div>
+
+      {companyModalState.open && (
+        <CompanyProfileModal
+          initialProfile={companyModalState.profile}
+          initialName={companyModalState.prefillName}
+          onSave={(profile) => {
+            companyStorage.saveCompany(profile);
+            setForm((prev) => ({ ...prev, company: profile.name }));
+            setCompanyModalState({ open: false, profile: null });
+          }}
+          onClose={() => setCompanyModalState({ open: false, profile: null })}
+        />
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import type { CompanyProfile } from "@/types/company";
 import type { DispatchEntry } from "@/types/dispatch";
 import type { CalibrationSettings, InvoiceRecord } from "@/types/invoice";
 
@@ -30,9 +31,11 @@ export interface CalibrationStorage {
 const DISPATCH_STORAGE_KEY = "ujwala_roadways_dispatch_entries_v1";
 const INVOICE_STORAGE_KEY = "ujwala_roadways_invoices_v1";
 const CALIBRATION_STORAGE_KEY = "ujwala_roadways_printer_calibration_v1";
+const COMPANY_STORAGE_KEY = "ujwala_roadways_companies_v1";
 
 const EMPTY_DISPATCH_ENTRIES: DispatchEntry[] = [];
 const EMPTY_INVOICES: InvoiceRecord[] = [];
+const EMPTY_COMPANIES: CompanyProfile[] = [];
 export const DEFAULT_CALIBRATION: CalibrationSettings = {
   offsetXMm: 0,
   offsetYMm: 0,
@@ -366,7 +369,117 @@ export function getPartyAddressLookup(
   return map;
 }
 
+// --- Company Profiles Storage ---
+export interface CompanyStorage {
+  listCompanies(): CompanyProfile[];
+  saveCompany(profile: CompanyProfile): CompanyProfile[];
+  deleteCompany(id: string): CompanyProfile[];
+  subscribe(listener: () => void): () => void;
+  getServerSnapshot(): CompanyProfile[];
+}
+
+let companyCachedRaw: string | null = null;
+let companyCachedParsed: CompanyProfile[] = EMPTY_COMPANIES;
+const companyListeners = new Set<() => void>();
+
+function readRawCompanies(): CompanyProfile[] {
+  if (!isBrowser()) return EMPTY_COMPANIES;
+  try {
+    const raw = window.localStorage.getItem(COMPANY_STORAGE_KEY);
+    if (raw === companyCachedRaw) return companyCachedParsed;
+    companyCachedRaw = raw;
+    if (!raw) {
+      companyCachedParsed = EMPTY_COMPANIES;
+      return companyCachedParsed;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      companyCachedParsed = EMPTY_COMPANIES;
+      return companyCachedParsed;
+    }
+    companyCachedParsed = parsed.filter(
+      (item): item is CompanyProfile =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof (item as CompanyProfile).id === "string" &&
+        typeof (item as CompanyProfile).name === "string"
+    );
+    return companyCachedParsed;
+  } catch {
+    return EMPTY_COMPANIES;
+  }
+}
+
+function writeRawCompanies(companies: CompanyProfile[]): void {
+  if (!isBrowser()) return;
+  try {
+    const serialized = JSON.stringify(companies);
+    window.localStorage.setItem(COMPANY_STORAGE_KEY, serialized);
+    companyCachedRaw = serialized;
+    companyCachedParsed = companies;
+    companyListeners.forEach((l) => l());
+  } catch {
+    // Ignore quota errors cleanly
+  }
+}
+
+class LocalCompanyStorage implements CompanyStorage {
+  listCompanies(): CompanyProfile[] {
+    return readRawCompanies();
+  }
+
+  saveCompany(profile: CompanyProfile): CompanyProfile[] {
+    const existing = readRawCompanies();
+    const updated = [
+      profile,
+      ...existing.filter((item) => item.id !== profile.id),
+    ];
+    writeRawCompanies(updated);
+    return updated;
+  }
+
+  deleteCompany(id: string): CompanyProfile[] {
+    const updated = readRawCompanies().filter((item) => item.id !== id);
+    writeRawCompanies(updated);
+    return updated;
+  }
+
+  subscribe(listener: () => void): () => void {
+    companyListeners.add(listener);
+    if (isBrowser()) {
+      const handleStorage = (event: StorageEvent) => {
+        if (event.key === COMPANY_STORAGE_KEY) {
+          companyCachedRaw = null;
+          listener();
+        }
+      };
+      window.addEventListener("storage", handleStorage);
+      return () => {
+        companyListeners.delete(listener);
+        window.removeEventListener("storage", handleStorage);
+      };
+    }
+    return () => {
+      companyListeners.delete(listener);
+    };
+  }
+
+  getServerSnapshot(): CompanyProfile[] {
+    return EMPTY_COMPANIES;
+  }
+}
+
+export function findCompanyByName(
+  companies: CompanyProfile[],
+  name: string
+): CompanyProfile | undefined {
+  const key = name.trim().toLowerCase();
+  if (!key) return undefined;
+  return companies.find((c) => c.name.trim().toLowerCase() === key);
+}
+
 export const dispatchStorage: DispatchStorage = new LocalDispatchStorage();
 export const invoiceStorage: InvoiceStorage = new LocalInvoiceStorage();
 export const calibrationStorage: CalibrationStorage =
   new LocalCalibrationStorage();
+export const companyStorage: CompanyStorage = new LocalCompanyStorage();
