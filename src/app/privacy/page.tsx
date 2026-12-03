@@ -66,10 +66,10 @@ export default function PrivacyPolicyPage() {
           For questions regarding dispatch records or privacy practices at
           Ujwala Roadways, call{" "}
           <a
-            href="tel:7715939937"
+            href="tel:+917715939937"
             className="font-medium text-slate-900 hover:text-[#2d7a5e] underline"
           >
-            7715939937
+            +91 7715939937
           </a>{" "}
           or email{" "}
           <a

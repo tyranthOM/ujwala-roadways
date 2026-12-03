@@ -80,7 +80,17 @@ export function CompaniesManager() {
                   GST ID: {company.gstId || "Not set"}
                 </p>
                 <p className="text-xs text-slate-600 tabular-nums">
-                  Phone: {company.phone || "Not set"}
+                  Phone:{" "}
+                  {company.phone ? (
+                    <a
+                      href={`tel:+91${company.phone.replace(/\D/g, "").slice(-10)}`}
+                      className="text-slate-800 hover:text-[#2d7a5e] underline underline-offset-2"
+                    >
+                      +91 {company.phone.replace(/\D/g, "").slice(-10)}
+                    </a>
+                  ) : (
+                    "Not set"
+                  )}
                 </p>
               </div>
 

@@ -60,7 +60,7 @@ export function buildLoadingWhatsAppMessage(
   });
 
   lines.push("");
-  lines.push("Contact: 7715939937 | ujwalaroadways26@gmail.com");
+  lines.push("Contact: +91 7715939937 | ujwalaroadways26@gmail.com");
   return lines.join("\n");
 }
 
@@ -112,7 +112,7 @@ export function buildInvoiceWhatsAppMessage(invoice: InvoiceRecord): string {
     lines.push(invoice.amountInWords);
   }
   lines.push("");
-  lines.push("Contact: 7715939937 | ujwalaroadways26@gmail.com");
+  lines.push("Contact: +91 7715939937 | ujwalaroadways26@gmail.com");
 
   return lines.join("\n");
 }

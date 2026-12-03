@@ -7,8 +7,14 @@ export function Footer() {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <p>Ujwala Roadways Transport and Logistics</p>
           <a
+            href="tel:+917715939937"
+            className="hover:text-[#2d7a5e] underline underline-offset-2 transition-colors"
+          >
+            +91 7715939937
+          </a>
+          <a
             href="mailto:ujwalaroadways26@gmail.com"
-            className="hover:text-[#2d7a5e] transition-colors"
+            className="hover:text-[#2d7a5e] underline underline-offset-2 transition-colors"
           >
             ujwalaroadways26@gmail.com
           </a>

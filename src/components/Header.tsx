@@ -65,19 +65,19 @@ export function Header() {
 
           <PwaInstallButton />
 
-          <div className="hidden md:flex text-xs text-slate-500 items-center gap-x-3 border-l border-slate-200 pl-4">
+          <div className="flex flex-wrap text-xs text-slate-600 items-center gap-x-3 gap-y-1 md:border-l md:border-slate-200 md:pl-4">
             <a
-              href="tel:7715939937"
-              className="hover:text-[#2d7a5e] transition-colors"
+              href="tel:+917715939937"
+              className="font-medium text-slate-700 hover:text-[#2d7a5e] underline underline-offset-2 transition-colors"
             >
-              <span className="font-medium text-slate-700">7715939937</span>
+              +91 7715939937
             </a>
             <span className="text-slate-300" aria-hidden="true">
               |
             </span>
             <a
               href="mailto:ujwalaroadways26@gmail.com"
-              className="font-medium text-slate-700 hover:text-[#2d7a5e] transition-colors"
+              className="font-medium text-slate-700 hover:text-[#2d7a5e] underline underline-offset-2 transition-colors"
             >
               ujwalaroadways26@gmail.com
             </a>

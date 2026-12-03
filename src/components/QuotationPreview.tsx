@@ -128,7 +128,20 @@ export function QuotationPreview({ entry, onClose }: QuotationPreviewProps) {
               Dispatch and Loading Summary
             </p>
             <p className="text-xs text-slate-500 mt-0.5">
-              Contact: 7715939937 | ujwalaroadways26@gmail.com
+              Contact:{" "}
+              <a
+                href="tel:+917715939937"
+                className="hover:text-[#2d7a5e] underline underline-offset-2"
+              >
+                +91 7715939937
+              </a>{" "}
+              |{" "}
+              <a
+                href="mailto:ujwalaroadways26@gmail.com"
+                className="hover:text-[#2d7a5e] underline underline-offset-2"
+              >
+                ujwalaroadways26@gmail.com
+              </a>
             </p>
           </div>
         </div>
