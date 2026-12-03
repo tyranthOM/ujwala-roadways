@@ -5,11 +5,17 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { calcInvoiceTotals, formatInvoiceMoney } from "@/lib/invoiceMath";
 import {
   calibrationStorage,
+  companyStorage,
   dispatchStorage,
+  findCompanyByName,
   getCombinedPartySuggestions,
   getPartyAddressLookup,
   invoiceStorage,
 } from "@/lib/storage";
+import {
+  buildInvoiceWhatsAppMessage,
+  buildWhatsAppUrl,
+} from "@/lib/whatsapp";
 import type {
   CopySelection,
   InvoiceLineItem,
@@ -77,6 +83,12 @@ export function InvoiceWorkspace() {
     () => calibrationStorage.getServerSnapshot()
   );
 
+  const companies = useSyncExternalStore(
+    (listener) => companyStorage.subscribe(listener),
+    () => companyStorage.listCompanies(),
+    () => companyStorage.getServerSnapshot()
+  );
+
   const clientToday = useSyncExternalStore(
     emptySubscribe,
     () => getTodayISO(),
@@ -88,6 +100,7 @@ export function InvoiceWorkspace() {
   const [invoiceDate, setInvoiceDate] = useState("");
   const [reverseCharges, setReverseCharges] = useState<"Yes" | "No">("Yes");
   const [partyName, setPartyName] = useState("");
+  const [partyPhone, setPartyPhone] = useState("");
   const [partyAddress, setPartyAddress] = useState("");
   const [items, setItems] = useState<InvoiceLineItem[]>(() => [
     createEmptyItem(""),
@@ -128,6 +141,7 @@ export function InvoiceWorkspace() {
       invoiceDate: effectiveDate,
       reverseCharges,
       partyName: partyName.trim(),
+      partyPhone: partyPhone.trim() || undefined,
       partyAddress: partyAddress.trim(),
       items: items.map((item) => ({
         ...item,
@@ -150,6 +164,7 @@ export function InvoiceWorkspace() {
       effectiveDate,
       reverseCharges,
       partyName,
+      partyPhone,
       partyAddress,
       items,
       cgstPercent,
@@ -163,9 +178,20 @@ export function InvoiceWorkspace() {
 
   const handlePartyNameChange = (nextName: string) => {
     setPartyName(nextName);
-    const knownAddress = partyAddressMap[nextName.trim().toLowerCase()];
+    const key = nextName.trim().toLowerCase();
+    const knownAddress = partyAddressMap[key];
     if (knownAddress && !partyAddress.trim()) {
       setPartyAddress(knownAddress);
+    }
+    if (!partyPhone.trim()) {
+      const matchedInv = savedInvoices.find(
+        (inv) => inv.partyName.trim().toLowerCase() === key && inv.partyPhone
+      );
+      const matchedComp = findCompanyByName(companies, nextName);
+      const knownPhone = matchedInv?.partyPhone ?? matchedComp?.phone ?? "";
+      if (knownPhone) {
+        setPartyPhone(knownPhone.replace(/\D/g, "").slice(0, 10));
+      }
     }
   };
 
@@ -194,6 +220,20 @@ export function InvoiceWorkspace() {
     return record;
   };
 
+  const handleSendWhatsApp = () => {
+    const url = buildWhatsAppUrl(
+      partyPhone,
+      buildInvoiceWhatsAppMessage(liveRecord)
+    );
+    if (!url) {
+      setErrorMsg("Enter a 10-digit WhatsApp / Phone number to send on WhatsApp.");
+      setStatusMsg(null);
+      return;
+    }
+    setErrorMsg(null);
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
   const handlePrint = () => {
     const saved = handleSave();
     if (!saved) return;
@@ -209,6 +249,7 @@ export function InvoiceWorkspace() {
     setInvoiceDate(today);
     setReverseCharges("Yes");
     setPartyName("");
+    setPartyPhone("");
     setPartyAddress("");
     setItems([createEmptyItem(today)]);
     setCgstText("0");
@@ -226,6 +267,7 @@ export function InvoiceWorkspace() {
     setInvoiceDate(inv.invoiceDate);
     setReverseCharges(inv.reverseCharges);
     setPartyName(inv.partyName);
+    setPartyPhone(inv.partyPhone ?? "");
     setPartyAddress(inv.partyAddress);
     setItems(
       inv.items.length > 0
@@ -320,14 +362,44 @@ export function InvoiceWorkspace() {
             </div>
           </div>
 
-          <AutocompleteInput
-            label="Party name"
-            value={partyName}
-            onChange={handlePartyNameChange}
-            suggestions={partySuggestions}
-            placeholder="Receiver party name"
-            required
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
+            <div className="sm:col-span-7">
+              <AutocompleteInput
+                label="Party name"
+                value={partyName}
+                onChange={handlePartyNameChange}
+                suggestions={partySuggestions}
+                placeholder="Receiver party name"
+                required
+              />
+            </div>
+
+            <div className="sm:col-span-5">
+              <div className="flex items-center justify-between mb-1.5">
+                <label
+                  htmlFor="party-phone"
+                  className="block text-sm font-medium text-slate-800"
+                >
+                  WhatsApp / Phone
+                </label>
+                <span className="text-xs text-slate-500 tabular-nums">
+                  {partyPhone.length}/10
+                </span>
+              </div>
+              <input
+                id="party-phone"
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                value={partyPhone}
+                placeholder="10-digit number"
+                onChange={(e) =>
+                  setPartyPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+                }
+                className="w-full min-h-[46px] px-3.5 py-2.5 text-base bg-white border border-slate-300 rounded-md tabular-nums focus:outline-none focus:ring-2 focus:ring-[#2d7a5e]/20 focus:border-[#2d7a5e]"
+              />
+            </div>
+          </div>
 
           <div>
             <label
@@ -523,6 +595,14 @@ export function InvoiceWorkspace() {
             className="min-h-[46px] px-5 py-2.5 text-sm font-semibold text-[#2c3a40] bg-white border border-slate-300 hover:border-[#2d7a5e] hover:text-[#2d7a5e] rounded-md transition-colors"
           >
             Download PDF
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSendWhatsApp}
+            className="min-h-[46px] px-5 py-2.5 text-sm font-semibold text-[#2d7a5e] bg-white border border-[#2d7a5e] hover:bg-[#2d7a5e] hover:text-white rounded-md transition-colors"
+          >
+            Send on WhatsApp
           </button>
 
           <button

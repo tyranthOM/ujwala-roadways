@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { PwaInstallButton } from "./PwaInstallButton";
 
 const NAV_ITEMS = [
   { href: "/", label: "Loading" },
@@ -43,7 +44,7 @@ export function Header() {
           </div>
         </Link>
 
-        <div className="flex flex-wrap items-center gap-5">
+        <div className="flex flex-wrap items-center gap-4">
           <nav aria-label="Primary navigation" className="flex items-center gap-4">
             {NAV_ITEMS.map((item) => {
               const isActive = pathname === item.href;
@@ -62,6 +63,8 @@ export function Header() {
               );
             })}
           </nav>
+
+          <PwaInstallButton />
 
           <div className="hidden md:flex text-xs text-slate-500 items-center gap-x-3 border-l border-slate-200 pl-4">
             <a

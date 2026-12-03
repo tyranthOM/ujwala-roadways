@@ -17,6 +17,7 @@ export interface InvoiceRecord {
   invoiceDate: string; // YYYY-MM-DD
   reverseCharges: "Yes" | "No";
   partyName: string;
+  partyPhone?: string;
   partyAddress: string;
   items: InvoiceLineItem[];
   cgstPercent: number;

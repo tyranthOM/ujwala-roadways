@@ -1,9 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { parseBaleNumbers } from "@/lib/bales";
 import { companyStorage, findCompanyByName } from "@/lib/storage";
+import {
+  buildLoadingWhatsAppMessage,
+  buildWhatsAppUrl,
+} from "@/lib/whatsapp";
 import type { DispatchEntry } from "@/types/dispatch";
 
 interface QuotationPreviewProps {
@@ -18,6 +22,27 @@ export function QuotationPreview({ entry, onClose }: QuotationPreviewProps) {
     () => companyStorage.getServerSnapshot()
   );
   const companyProfile = findCompanyByName(companies, entry.company);
+  const [customPhone, setCustomPhone] = useState<string | null>(null);
+  const [wpError, setWpError] = useState<string | null>(null);
+
+  const effectivePhone = (
+    customPhone ??
+    companyProfile?.phone ??
+    ""
+  )
+    .replace(/\D/g, "")
+    .slice(0, 10);
+
+  const handleSendWhatsApp = () => {
+    const message = buildLoadingWhatsAppMessage(entry, companyProfile);
+    const url = buildWhatsAppUrl(effectivePhone, message);
+    if (!url) {
+      setWpError("Enter a 10-digit phone number to send on WhatsApp.");
+      return;
+    }
+    setWpError(null);
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
 
   const totalBales = entry.parties.reduce((acc, party) => {
     const manual = Number(party.baleCount);
@@ -42,7 +67,27 @@ export function QuotationPreview({ entry, onClose }: QuotationPreviewProps) {
             Ready to print or save as PDF
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <input
+            type="tel"
+            inputMode="numeric"
+            maxLength={10}
+            value={effectivePhone}
+            placeholder="10-digit WhatsApp no"
+            aria-label="WhatsApp recipient 10-digit phone number"
+            onChange={(e) => {
+              setCustomPhone(e.target.value.replace(/\D/g, "").slice(0, 10));
+              setWpError(null);
+            }}
+            className="min-h-[44px] w-44 px-3 py-2 text-sm bg-white border border-slate-300 rounded-md tabular-nums focus:outline-none focus:ring-2 focus:ring-[#2d7a5e]/20 focus:border-[#2d7a5e]"
+          />
+          <button
+            type="button"
+            onClick={handleSendWhatsApp}
+            className="min-h-[44px] px-4 py-2 text-sm font-semibold text-[#2d7a5e] bg-white border border-[#2d7a5e] hover:bg-[#2d7a5e] hover:text-white rounded-md transition-colors"
+          >
+            Send on WhatsApp
+          </button>
           <button
             type="button"
             onClick={onClose}
@@ -59,6 +104,12 @@ export function QuotationPreview({ entry, onClose }: QuotationPreviewProps) {
           </button>
         </div>
       </div>
+
+      {wpError && (
+        <p className="no-print text-xs text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">
+          {wpError}
+        </p>
+      )}
 
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-slate-200">
         <div className="flex items-center gap-4">
