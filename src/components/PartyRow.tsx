@@ -7,7 +7,7 @@ import type { PartyAddOn, PartyDraft } from "@/types/dispatch";
 import { PartyAddOns } from "./PartyAddOns";
 
 interface PartyRowProps {
-  index: number;
+  displayNumber: number;
   party: PartyDraft;
   canRemove: boolean;
   error?: PartyValidationError;
@@ -17,7 +17,7 @@ interface PartyRowProps {
 }
 
 export function PartyRow({
-  index,
+  displayNumber,
   party,
   canRemove,
   error,
@@ -43,7 +43,7 @@ export function PartyRow({
     <div className="border border-slate-200 rounded-md p-4 bg-white space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-slate-800">
-          Party {index + 1}
+          Party {displayNumber}
         </h3>
         {canRemove && (
           <button

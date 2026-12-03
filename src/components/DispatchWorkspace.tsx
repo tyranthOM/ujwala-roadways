@@ -117,8 +117,9 @@ export function DispatchWorkspace() {
   const handleAddParty = () => {
     setForm((prev) => ({
       ...prev,
-      parties: [...prev.parties, createEmptyParty()],
+      parties: [createEmptyParty(), ...prev.parties],
     }));
+    setErrors({ parties: {} });
   };
 
   const handleRemoveParty = (rowId: string) => {
@@ -347,7 +348,7 @@ export function DispatchWorkspace() {
             {form.parties.map((party, index) => (
               <PartyRow
                 key={party.rowId}
-                index={index}
+                displayNumber={form.parties.length - index}
                 party={party}
                 canRemove={form.parties.length > 1}
                 error={errors.parties[index]}
