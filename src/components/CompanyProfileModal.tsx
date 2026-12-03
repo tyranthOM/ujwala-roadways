@@ -17,6 +17,17 @@ function makeCompanyId(): string {
   return `comp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+const PHONE_REGEX = /^\d{10}$/;
+
+function sanitizeGstInput(raw: string): string {
+  return raw.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 15);
+}
+
+function sanitizePhoneInput(raw: string): string {
+  return raw.replace(/\D/g, "").slice(0, 10);
+}
+
 export function CompanyProfileModal({
   initialProfile,
   initialName = "",
@@ -24,8 +35,12 @@ export function CompanyProfileModal({
   onClose,
 }: CompanyProfileModalProps) {
   const [name, setName] = useState(initialProfile?.name ?? initialName);
-  const [gstId, setGstId] = useState(initialProfile?.gstId ?? "");
-  const [phone, setPhone] = useState(initialProfile?.phone ?? "");
+  const [gstId, setGstId] = useState(() =>
+    sanitizeGstInput(initialProfile?.gstId ?? "")
+  );
+  const [phone, setPhone] = useState(() =>
+    sanitizePhoneInput(initialProfile?.phone ?? "")
+  );
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -35,9 +50,17 @@ export function CompanyProfileModal({
       return;
     }
 
-    const cleanGst = gstId.trim().toUpperCase();
-    if (cleanGst && cleanGst.length !== 15) {
-      setError("GST ID must be 15 characters (or leave blank if unregistered).");
+    const cleanGst = sanitizeGstInput(gstId);
+    if (cleanGst && !GSTIN_REGEX.test(cleanGst)) {
+      setError(
+        "GST ID must be a valid 15-character GSTIN (e.g. 27AAACM1234F1Z5)."
+      );
+      return;
+    }
+
+    const cleanPhone = sanitizePhoneInput(phone);
+    if (cleanPhone && !PHONE_REGEX.test(cleanPhone)) {
+      setError("Phone number must be exactly 10 digits.");
       return;
     }
 
@@ -45,7 +68,7 @@ export function CompanyProfileModal({
       id: initialProfile?.id ?? makeCompanyId(),
       name: name.trim(),
       gstId: cleanGst,
-      phone: phone.trim(),
+      phone: cleanPhone,
       updatedAt: new Date().toISOString(),
     });
   };
@@ -93,38 +116,49 @@ export function CompanyProfileModal({
         </div>
 
         <div>
-          <label
-            htmlFor="company-profile-gst"
-            className="block text-sm font-medium text-slate-800 mb-1.5"
-          >
-            GST ID
-          </label>
+          <div className="flex items-center justify-between mb-1.5">
+            <label
+              htmlFor="company-profile-gst"
+              className="block text-sm font-medium text-slate-800"
+            >
+              GST ID
+            </label>
+            <span className="text-xs text-slate-500 tabular-nums">
+              {gstId.length}/15
+            </span>
+          </div>
           <input
             id="company-profile-gst"
             type="text"
             value={gstId}
             maxLength={15}
             placeholder="15-character GSTIN (e.g. 27AAACM1234F1Z5)"
-            onChange={(e) => setGstId(e.target.value.toUpperCase())}
+            onChange={(e) => setGstId(sanitizeGstInput(e.target.value))}
             className="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm font-mono uppercase bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2d7a5e]/20 focus:border-[#2d7a5e]"
           />
         </div>
 
         <div>
-          <label
-            htmlFor="company-profile-phone"
-            className="block text-sm font-medium text-slate-800 mb-1.5"
-          >
-            Phone number
-          </label>
+          <div className="flex items-center justify-between mb-1.5">
+            <label
+              htmlFor="company-profile-phone"
+              className="block text-sm font-medium text-slate-800"
+            >
+              Phone number
+            </label>
+            <span className="text-xs text-slate-500 tabular-nums">
+              {phone.length}/10
+            </span>
+          </div>
           <input
             id="company-profile-phone"
             type="tel"
-            inputMode="tel"
+            inputMode="numeric"
+            maxLength={10}
             value={phone}
-            placeholder="e.g. 9820012345"
-            onChange={(e) => setPhone(e.target.value)}
-            className="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2d7a5e]/20 focus:border-[#2d7a5e]"
+            placeholder="10-digit phone number"
+            onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
+            className="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm bg-white border border-slate-300 rounded-md tabular-nums focus:outline-none focus:ring-2 focus:ring-[#2d7a5e]/20 focus:border-[#2d7a5e]"
           />
         </div>
 
