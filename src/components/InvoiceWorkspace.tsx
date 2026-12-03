@@ -7,9 +7,11 @@ import {
   companyStorage,
   dispatchStorage,
   findCompanyByName,
+  findPartyByName,
   getCombinedPartySuggestions,
   getPartyAddressLookup,
   invoiceStorage,
+  partyProfileStorage,
 } from "@/lib/storage";
 import {
   buildInvoiceWhatsAppMessage,
@@ -88,6 +90,12 @@ export function InvoiceWorkspace() {
     () => companyStorage.getServerSnapshot()
   );
 
+  const partyProfiles = useSyncExternalStore(
+    (listener) => partyProfileStorage.subscribe(listener),
+    () => partyProfileStorage.listParties(),
+    () => partyProfileStorage.getServerSnapshot()
+  );
+
   const clientToday = useSyncExternalStore(
     emptySubscribe,
     () => getTodayISO(),
@@ -115,8 +123,8 @@ export function InvoiceWorkspace() {
   const effectiveDate = invoiceDate || clientToday;
 
   const partySuggestions = useMemo(
-    () => getCombinedPartySuggestions(dispatches, savedInvoices),
-    [dispatches, savedInvoices]
+    () => getCombinedPartySuggestions(dispatches, savedInvoices, partyProfiles),
+    [dispatches, savedInvoices, partyProfiles]
   );
 
   const partyAddressMap = useMemo(
@@ -178,7 +186,8 @@ export function InvoiceWorkspace() {
   const handlePartyNameChange = (nextName: string) => {
     setPartyName(nextName);
     const key = nextName.trim().toLowerCase();
-    const knownAddress = partyAddressMap[key];
+    const matchedPartyProfile = findPartyByName(partyProfiles, nextName);
+    const knownAddress = matchedPartyProfile?.address || partyAddressMap[key];
     if (knownAddress && !partyAddress.trim()) {
       setPartyAddress(knownAddress);
     }
@@ -187,7 +196,11 @@ export function InvoiceWorkspace() {
         (inv) => inv.partyName.trim().toLowerCase() === key && inv.partyPhone
       );
       const matchedComp = findCompanyByName(companies, nextName);
-      const knownPhone = matchedInv?.partyPhone ?? matchedComp?.phone ?? "";
+      const knownPhone =
+        matchedPartyProfile?.phone ??
+        matchedInv?.partyPhone ??
+        matchedComp?.phone ??
+        "";
       if (knownPhone) {
         setPartyPhone(knownPhone.replace(/\D/g, "").slice(0, 10));
       }

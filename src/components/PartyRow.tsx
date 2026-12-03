@@ -4,11 +4,13 @@ import { useId } from "react";
 import { parseBaleNumbers } from "@/lib/bales";
 import type { PartyValidationError } from "@/lib/validation";
 import type { PartyAddOn, PartyDraft } from "@/types/dispatch";
+import { AutocompleteInput } from "./AutocompleteInput";
 import { PartyAddOns } from "./PartyAddOns";
 
 interface PartyRowProps {
   displayNumber: number;
   party: PartyDraft;
+  partySuggestions: string[];
   canRemove: boolean;
   error?: PartyValidationError;
   onChange: (updated: PartyDraft) => void;
@@ -19,6 +21,7 @@ interface PartyRowProps {
 export function PartyRow({
   displayNumber,
   party,
+  partySuggestions,
   canRemove,
   error,
   onChange,
@@ -57,30 +60,16 @@ export function PartyRow({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label
-            htmlFor={`${baseId}-name`}
-            className="block text-sm font-medium text-slate-800 mb-1.5"
-          >
-            Party name<span className="text-red-600 ml-1">*</span>
-          </label>
-          <input
-            id={`${baseId}-name`}
-            type="text"
-            value={party.name}
-            placeholder="Receiver / party name"
-            aria-invalid={Boolean(error?.name)}
-            onChange={(e) => updateField("name", e.target.value)}
-            className={`w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm bg-white border rounded-md text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 focus:ring-[#2d7a5e]/20 focus:border-[#2d7a5e] ${
-              error?.name
-                ? "border-red-500"
-                : "border-slate-300 hover:border-slate-400"
-            }`}
-          />
-          {error?.name && (
-            <p className="mt-1.5 text-xs text-red-600">{error.name}</p>
-          )}
-        </div>
+        <AutocompleteInput
+          label="Party name"
+          value={party.name}
+          onChange={(nextValue) => updateField("name", nextValue)}
+          suggestions={partySuggestions}
+          placeholder="Receiver / party name"
+          required
+          error={error?.name}
+          inputId={`${baseId}-name`}
+        />
 
         <div>
           <label

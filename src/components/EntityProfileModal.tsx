@@ -1,20 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import type { CompanyProfile } from "@/types/company";
+import type {
+  CompanyProfile,
+  PartyProfile,
+  ProfileKind,
+} from "@/types/company";
 
-interface CompanyProfileModalProps {
-  initialProfile: CompanyProfile | null;
+interface EntityProfileModalProps {
+  initialKind: ProfileKind;
+  allowKindSwitch?: boolean;
+  initialProfile: CompanyProfile | PartyProfile | null;
   initialName?: string;
-  onSave: (profile: CompanyProfile) => void;
+  onSave: (
+    kind: ProfileKind,
+    profile: CompanyProfile | PartyProfile
+  ) => void;
   onClose: () => void;
-}
-
-function makeCompanyId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `comp-${crypto.randomUUID()}`;
-  }
-  return `comp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
@@ -28,12 +30,23 @@ function sanitizePhoneInput(raw: string): string {
   return raw.replace(/\D/g, "").slice(0, 10);
 }
 
-export function CompanyProfileModal({
+function makeProfileId(kind: ProfileKind): string {
+  const prefix = kind === "company" ? "comp" : "party";
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${prefix}-${crypto.randomUUID()}`;
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+export function EntityProfileModal({
+  initialKind,
+  allowKindSwitch = false,
   initialProfile,
   initialName = "",
   onSave,
   onClose,
-}: CompanyProfileModalProps) {
+}: EntityProfileModalProps) {
+  const [kind, setKind] = useState<ProfileKind>(initialKind);
   const [name, setName] = useState(initialProfile?.name ?? initialName);
   const [gstId, setGstId] = useState(() =>
     sanitizeGstInput(initialProfile?.gstId ?? "")
@@ -41,12 +54,15 @@ export function CompanyProfileModal({
   const [phone, setPhone] = useState(() =>
     sanitizePhoneInput(initialProfile?.phone ?? "")
   );
+  const [address, setAddress] = useState(initialProfile?.address ?? "");
   const [error, setError] = useState<string | null>(null);
+
+  const labelTitle = kind === "company" ? "Company" : "Party";
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setError("Company name is required.");
+      setError(`${labelTitle} name is required.`);
       return;
     }
 
@@ -64,21 +80,26 @@ export function CompanyProfileModal({
       return;
     }
 
-    onSave({
-      id: initialProfile?.id ?? makeCompanyId(),
+    onSave(kind, {
+      id: initialProfile?.id ?? makeProfileId(kind),
       name: name.trim(),
       gstId: cleanGst,
       phone: cleanPhone,
+      address: address.trim() || undefined,
       updatedAt: new Date().toISOString(),
     });
   };
 
   return (
     <div
-      className="no-print fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4"
+      className="no-print fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label={initialProfile ? "Edit company profile" : "Add company profile"}
+      aria-label={
+        initialProfile
+          ? `Edit ${labelTitle.toLowerCase()} profile`
+          : `Add ${labelTitle.toLowerCase()} profile`
+      }
     >
       <form
         onSubmit={handleSubmit}
@@ -87,7 +108,9 @@ export function CompanyProfileModal({
       >
         <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
           <h2 className="text-lg font-semibold text-slate-900">
-            {initialProfile ? "Edit company profile" : "Add company profile"}
+            {initialProfile
+              ? `Edit ${labelTitle.toLowerCase()} profile`
+              : `Add ${labelTitle.toLowerCase()} profile`}
           </h2>
           <button
             type="button"
@@ -98,18 +121,39 @@ export function CompanyProfileModal({
           </button>
         </div>
 
+        {allowKindSwitch && !initialProfile && (
+          <div className="grid grid-cols-2 gap-2">
+            {(["company", "party"] as ProfileKind[]).map((opt) => (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => setKind(opt)}
+                className={`min-h-[40px] px-3 py-2 text-xs font-semibold border rounded-md transition-colors ${
+                  kind === opt
+                    ? "bg-[#2d7a5e] text-white border-[#2d7a5e]"
+                    : "bg-white text-slate-700 border-slate-300 hover:border-[#2d7a5e]"
+                }`}
+              >
+                {opt === "company" ? "Company (Sender)" : "Party (Receiver)"}
+              </button>
+            ))}
+          </div>
+        )}
+
         <div>
           <label
-            htmlFor="company-profile-name"
+            htmlFor="entity-profile-name"
             className="block text-sm font-medium text-slate-800 mb-1.5"
           >
-            Company name<span className="text-red-600 ml-1">*</span>
+            {labelTitle} name<span className="text-red-600 ml-1">*</span>
           </label>
           <input
-            id="company-profile-name"
+            id="entity-profile-name"
             type="text"
             value={name}
-            placeholder="e.g. Mahesh Textiles"
+            placeholder={
+              kind === "company" ? "e.g. Mahesh Textiles" : "e.g. R. Manilal"
+            }
             onChange={(e) => setName(e.target.value)}
             className="w-full min-h-[44px] px-3.5 py-2.5 text-base sm:text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2d7a5e]/20 focus:border-[#2d7a5e]"
           />
@@ -118,7 +162,7 @@ export function CompanyProfileModal({
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label
-              htmlFor="company-profile-gst"
+              htmlFor="entity-profile-gst"
               className="block text-sm font-medium text-slate-800"
             >
               GST ID
@@ -128,7 +172,7 @@ export function CompanyProfileModal({
             </span>
           </div>
           <input
-            id="company-profile-gst"
+            id="entity-profile-gst"
             type="text"
             value={gstId}
             maxLength={15}
@@ -155,7 +199,7 @@ export function CompanyProfileModal({
         <div>
           <div className="flex items-center justify-between mb-1.5">
             <label
-              htmlFor="company-profile-phone"
+              htmlFor="entity-profile-phone"
               className="block text-sm font-medium text-slate-800"
             >
               Phone number
@@ -165,7 +209,7 @@ export function CompanyProfileModal({
             </span>
           </div>
           <input
-            id="company-profile-phone"
+            id="entity-profile-phone"
             type="tel"
             inputMode="numeric"
             maxLength={10}
@@ -190,6 +234,23 @@ export function CompanyProfileModal({
           </p>
         </div>
 
+        <div>
+          <label
+            htmlFor="entity-profile-address"
+            className="block text-sm font-medium text-slate-800 mb-1.5"
+          >
+            Address (optional)
+          </label>
+          <textarea
+            id="entity-profile-address"
+            rows={2}
+            value={address}
+            placeholder="Billing or godown address"
+            onChange={(e) => setAddress(e.target.value)}
+            className="w-full px-3.5 py-2 text-base sm:text-sm bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#2d7a5e]/20 focus:border-[#2d7a5e]"
+          />
+        </div>
+
         {error && (
           <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">
             {error}
@@ -208,7 +269,7 @@ export function CompanyProfileModal({
             type="submit"
             className="min-h-[44px] px-5 py-2 text-sm font-semibold text-white bg-[#2d7a5e] hover:bg-[#23614a] rounded-md transition-colors"
           >
-            {initialProfile ? "Save changes" : "Save company"}
+            {initialProfile ? "Save changes" : `Save ${labelTitle.toLowerCase()}`}
           </button>
         </div>
       </form>

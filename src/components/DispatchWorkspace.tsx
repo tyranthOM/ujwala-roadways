@@ -8,21 +8,26 @@ import {
   companyStorage,
   dispatchStorage,
   findCompanyByName,
+  partyProfileStorage,
 } from "@/lib/storage";
 import {
   sanitizeEntryForSave,
   validateDispatchForm,
   type ValidationErrors,
 } from "@/lib/validation";
-import type { CompanyProfile } from "@/types/company";
+import type {
+  CompanyProfile,
+  PartyProfile,
+  ProfileKind,
+} from "@/types/company";
 import type {
   DispatchEntry,
   DispatchFormState,
   PartyDraft,
 } from "@/types/dispatch";
 import { AutocompleteInput } from "./AutocompleteInput";
-import { CompanyProfileModal } from "./CompanyProfileModal";
 import { DatePickerDDMM } from "./DatePickerDDMM";
+import { EntityProfileModal } from "./EntityProfileModal";
 import { PartyRow } from "./PartyRow";
 import { QuotationPreview } from "./QuotationPreview";
 import { SavedEntriesList } from "./SavedEntriesList";
@@ -69,11 +74,12 @@ export function DispatchWorkspace() {
   const [quotationEntry, setQuotationEntry] = useState<DispatchEntry | null>(
     null
   );
-  const [companyModalState, setCompanyModalState] = useState<{
+  const [profileModalState, setProfileModalState] = useState<{
     open: boolean;
-    profile: CompanyProfile | null;
+    kind: ProfileKind;
+    profile: CompanyProfile | PartyProfile | null;
     prefillName?: string;
-  }>({ open: false, profile: null });
+  }>({ open: false, kind: "company", profile: null });
 
   const entries = useSyncExternalStore(
     (listener) => dispatchStorage.subscribe(listener),
@@ -85,6 +91,12 @@ export function DispatchWorkspace() {
     (listener) => companyStorage.subscribe(listener),
     () => companyStorage.listCompanies(),
     () => companyStorage.getServerSnapshot()
+  );
+
+  const partyProfiles = useSyncExternalStore(
+    (listener) => partyProfileStorage.subscribe(listener),
+    () => partyProfileStorage.listParties(),
+    () => partyProfileStorage.getServerSnapshot()
   );
 
   const todayDDMM = useSyncExternalStore(
@@ -100,6 +112,15 @@ export function DispatchWorkspace() {
         ...entries.map((entry) => entry.company),
       ]),
     [companies, entries]
+  );
+
+  const partySuggestions = useMemo(
+    () =>
+      collectUniqueValues([
+        ...partyProfiles.map((p) => p.name),
+        ...entries.flatMap((entry) => entry.parties.map((p) => p.name)),
+      ]),
+    [partyProfiles, entries]
   );
 
   const matchedCompanyProfile = useMemo(
@@ -239,19 +260,20 @@ export function DispatchWorkspace() {
               1. Company
             </h2>
             <div className="flex items-center gap-3">
-              {companies.length > 0 && (
+              {companies.length + partyProfiles.length > 0 && (
                 <Link
-                  href="/companies"
+                  href="/profile"
                   className="text-xs font-medium text-slate-600 hover:text-[#2d7a5e] transition-colors"
                 >
-                  All profiles ({companies.length})
+                  All profiles ({companies.length + partyProfiles.length})
                 </Link>
               )}
               <button
                 type="button"
                 onClick={() =>
-                  setCompanyModalState({
+                  setProfileModalState({
                     open: true,
+                    kind: "company",
                     profile: null,
                     prefillName: matchedCompanyProfile ? "" : form.company.trim(),
                   })
@@ -294,8 +316,9 @@ export function DispatchWorkspace() {
               <button
                 type="button"
                 onClick={() =>
-                  setCompanyModalState({
+                  setProfileModalState({
                     open: true,
+                    kind: "company",
                     profile: matchedCompanyProfile,
                   })
                 }
@@ -311,8 +334,9 @@ export function DispatchWorkspace() {
                 <button
                   type="button"
                   onClick={() =>
-                    setCompanyModalState({
+                    setProfileModalState({
                       open: true,
+                      kind: "company",
                       profile: null,
                       prefillName: form.company.trim(),
                     })
@@ -350,6 +374,7 @@ export function DispatchWorkspace() {
                 key={party.rowId}
                 displayNumber={form.parties.length - index}
                 party={party}
+                partySuggestions={partySuggestions}
                 canRemove={form.parties.length > 1}
                 error={errors.parties[index]}
                 onChange={(updated) => handlePartyChange(party.rowId, updated)}
@@ -452,16 +477,31 @@ export function DispatchWorkspace() {
         />
       </div>
 
-      {companyModalState.open && (
-        <CompanyProfileModal
-          initialProfile={companyModalState.profile}
-          initialName={companyModalState.prefillName}
-          onSave={(profile) => {
-            companyStorage.saveCompany(profile);
-            setForm((prev) => ({ ...prev, company: profile.name }));
-            setCompanyModalState({ open: false, profile: null });
+      {profileModalState.open && (
+        <EntityProfileModal
+          initialKind={profileModalState.kind}
+          initialProfile={profileModalState.profile}
+          initialName={profileModalState.prefillName}
+          onSave={(kind, profile) => {
+            if (kind === "company") {
+              companyStorage.saveCompany(profile);
+              setForm((prev) => ({ ...prev, company: profile.name }));
+            } else {
+              partyProfileStorage.saveParty(profile);
+            }
+            setProfileModalState({
+              open: false,
+              kind: "company",
+              profile: null,
+            });
           }}
-          onClose={() => setCompanyModalState({ open: false, profile: null })}
+          onClose={() =>
+            setProfileModalState({
+              open: false,
+              kind: "company",
+              profile: null,
+            })
+          }
         />
       )}
     </div>

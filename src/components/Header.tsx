@@ -8,7 +8,7 @@ import { PwaInstallButton } from "./PwaInstallButton";
 const NAV_ITEMS = [
   { href: "/", label: "Loading" },
   { href: "/invoice", label: "Invoice" },
-  { href: "/companies", label: "Companies" },
+  { href: "/profile", label: "Profile" },
 ];
 
 export function Header() {
@@ -19,8 +19,8 @@ export function Header() {
       ? "Pre-printed GST Tax Invoice"
       : pathname === "/calibration"
         ? "Printer alignment calibration"
-        : pathname === "/companies"
-          ? "Company profiles"
+        : pathname === "/profile" || pathname === "/companies"
+          ? "Company and party profiles"
           : "Loading and dispatch entry";
 
   return (

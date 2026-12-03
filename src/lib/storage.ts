@@ -1,4 +1,4 @@
-import type { CompanyProfile } from "@/types/company";
+import type { CompanyProfile, PartyProfile } from "@/types/company";
 import type { DispatchEntry } from "@/types/dispatch";
 import type { CalibrationSettings, InvoiceRecord } from "@/types/invoice";
 
@@ -32,10 +32,12 @@ const DISPATCH_STORAGE_KEY = "ujwala_roadways_dispatch_entries_v1";
 const INVOICE_STORAGE_KEY = "ujwala_roadways_invoices_v1";
 const CALIBRATION_STORAGE_KEY = "ujwala_roadways_printer_calibration_v1";
 const COMPANY_STORAGE_KEY = "ujwala_roadways_companies_v1";
+const PARTY_PROFILE_STORAGE_KEY = "ujwala_roadways_party_profiles_v1";
 
 const EMPTY_DISPATCH_ENTRIES: DispatchEntry[] = [];
 const EMPTY_INVOICES: InvoiceRecord[] = [];
 const EMPTY_COMPANIES: CompanyProfile[] = [];
+const EMPTY_PARTY_PROFILES: PartyProfile[] = [];
 export const DEFAULT_CALIBRATION: CalibrationSettings = {
   offsetXMm: 0,
   offsetYMm: 0,
@@ -347,13 +349,19 @@ class LocalCalibrationStorage implements CalibrationStorage {
 
 export function getCombinedPartySuggestions(
   dispatches: DispatchEntry[],
-  invoices: InvoiceRecord[]
+  invoices: InvoiceRecord[],
+  partyProfiles: PartyProfile[] = []
 ): string[] {
+  const fromProfiles = partyProfiles.map((p) => p.name);
   const fromDispatches = dispatches.flatMap((d) =>
     d.parties.map((p) => p.name)
   );
   const fromInvoices = invoices.map((inv) => inv.partyName);
-  return collectUniqueValues([...fromInvoices, ...fromDispatches]);
+  return collectUniqueValues([
+    ...fromProfiles,
+    ...fromInvoices,
+    ...fromDispatches,
+  ]);
 }
 
 export function getPartyAddressLookup(
@@ -478,8 +486,119 @@ export function findCompanyByName(
   return companies.find((c) => c.name.trim().toLowerCase() === key);
 }
 
+// --- Party Profiles Storage ---
+export interface PartyProfileStorage {
+  listParties(): PartyProfile[];
+  saveParty(profile: PartyProfile): PartyProfile[];
+  deleteParty(id: string): PartyProfile[];
+  subscribe(listener: () => void): () => void;
+  getServerSnapshot(): PartyProfile[];
+}
+
+let partyCachedRaw: string | null = null;
+let partyCachedParsed: PartyProfile[] = EMPTY_PARTY_PROFILES;
+const partyListeners = new Set<() => void>();
+
+function readRawParties(): PartyProfile[] {
+  if (!isBrowser()) return EMPTY_PARTY_PROFILES;
+  try {
+    const raw = window.localStorage.getItem(PARTY_PROFILE_STORAGE_KEY);
+    if (raw === partyCachedRaw) return partyCachedParsed;
+    partyCachedRaw = raw;
+    if (!raw) {
+      partyCachedParsed = EMPTY_PARTY_PROFILES;
+      return partyCachedParsed;
+    }
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      partyCachedParsed = EMPTY_PARTY_PROFILES;
+      return partyCachedParsed;
+    }
+    partyCachedParsed = parsed.filter(
+      (item): item is PartyProfile =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof (item as PartyProfile).id === "string" &&
+        typeof (item as PartyProfile).name === "string"
+    );
+    return partyCachedParsed;
+  } catch {
+    return EMPTY_PARTY_PROFILES;
+  }
+}
+
+function writeRawParties(parties: PartyProfile[]): void {
+  if (!isBrowser()) return;
+  try {
+    const serialized = JSON.stringify(parties);
+    window.localStorage.setItem(PARTY_PROFILE_STORAGE_KEY, serialized);
+    partyCachedRaw = serialized;
+    partyCachedParsed = parties;
+    partyListeners.forEach((l) => l());
+  } catch {
+    // Ignore quota errors cleanly
+  }
+}
+
+class LocalPartyProfileStorage implements PartyProfileStorage {
+  listParties(): PartyProfile[] {
+    return readRawParties();
+  }
+
+  saveParty(profile: PartyProfile): PartyProfile[] {
+    const existing = readRawParties();
+    const updated = [
+      profile,
+      ...existing.filter((item) => item.id !== profile.id),
+    ];
+    writeRawParties(updated);
+    return updated;
+  }
+
+  deleteParty(id: string): PartyProfile[] {
+    const updated = readRawParties().filter((item) => item.id !== id);
+    writeRawParties(updated);
+    return updated;
+  }
+
+  subscribe(listener: () => void): () => void {
+    partyListeners.add(listener);
+    if (isBrowser()) {
+      const handleStorage = (event: StorageEvent) => {
+        if (event.key === PARTY_PROFILE_STORAGE_KEY) {
+          partyCachedRaw = null;
+          listener();
+        }
+      };
+      window.addEventListener("storage", handleStorage);
+      return () => {
+        partyListeners.delete(listener);
+        window.removeEventListener("storage", handleStorage);
+      };
+    }
+    return () => {
+      partyListeners.delete(listener);
+    };
+  }
+
+  getServerSnapshot(): PartyProfile[] {
+    return EMPTY_PARTY_PROFILES;
+  }
+}
+
+export function findPartyByName(
+  parties: PartyProfile[],
+  name: string
+): PartyProfile | undefined {
+  const key = name.trim().toLowerCase();
+  if (!key) return undefined;
+  return parties.find((p) => p.name.trim().toLowerCase() === key);
+}
+
 export const dispatchStorage: DispatchStorage = new LocalDispatchStorage();
 export const invoiceStorage: InvoiceStorage = new LocalInvoiceStorage();
 export const calibrationStorage: CalibrationStorage =
   new LocalCalibrationStorage();
 export const companyStorage: CompanyStorage = new LocalCompanyStorage();
+export const partyProfileStorage: PartyProfileStorage =
+  new LocalPartyProfileStorage();
