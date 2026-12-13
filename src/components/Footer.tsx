@@ -33,6 +33,9 @@ export function Footer() {
             Terms and Conditions
           </Link>
         </nav>
+        <span className="text-[11px] font-mono text-slate-400">
+          Next.js · React · TypeScript · Tailwind CSS · Tesseract.js · PDF.js
+        </span>
       </div>
     </footer>
   );

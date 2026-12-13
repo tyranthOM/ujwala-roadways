@@ -1,89 +1,62 @@
-# Ujwala Roadways | Running Remaining
+# Ujwala Roadways Operations Suite
 
-Minimal quotation, dispatch entry, and pre-printed GST Tax Invoice print system for Ujwala Roadways Transport and Logistics, built with Next.js (App Router), TypeScript, and Tailwind CSS.
+Unified transport and logistics workspace combining dispatch loading, pre-printed GST invoicing, pending dues ledger management, and client-side OCR challan/gate-pass extraction.
 
-## Project Structure
+- **Live Deployment:** https://ujwala-roadways.vercel.app
+
+## Directory Structure
 
 ```text
 ujwala-roadways/
-├── public/
-│   ├── favicon.ico
-│   ├── invoice-template.png     # Optional scan of your pre-printed A4 invoice paper
-│   └── logo.png
+├── public/                        # PWA icons, manifest assets, and local PDF.js worker
+│   ├── pdf.worker.min.mjs
+│   └── sw.js
 ├── src/
-│   ├── app/
-│   │   ├── calibration/page.tsx # Printer offset and scale calibration
-│   │   ├── globals.css          # Screen + A4 0-margin print rules
-│   │   ├── icon.svg
-│   │   ├── invoice/page.tsx     # Pre-printed A4 GST Tax Invoice screen
-│   │   ├── layout.tsx
-│   │   ├── page.tsx             # Running Remaining quotation & dispatch entry
-│   │   ├── privacy/page.tsx
-│   │   └── terms/page.tsx
-│   ├── components/
-│   │   ├── AutocompleteInput.tsx
-│   │   ├── CalibrationWorkspace.tsx
-│   │   ├── DatePickerDDMM.tsx
-│   │   ├── DispatchWorkspace.tsx
-│   │   ├── Footer.tsx
-│   │   ├── Header.tsx
-│   │   ├── InvoiceLineItems.tsx
-│   │   ├── InvoicePrintSheet.tsx
-│   │   ├── InvoiceWorkspace.tsx
-│   │   ├── PartyAddOns.tsx
-│   │   ├── PartyRow.tsx
-│   │   ├── QuotationPreview.tsx
-│   │   ├── SavedEntriesList.tsx
-│   │   └── SavedInvoicesList.tsx
-│   ├── config/
-│   │   └── invoiceLayout.ts     # All A4 millimetre coordinates in one config file
-│   ├── lib/
-│   │   ├── amountInWords.ts
-│   │   ├── bales.ts
-│   │   ├── date.ts
-│   │   ├── invoiceMath.ts
-│   │   ├── storage.ts
-│   │   └── validation.ts
-│   └── types/
-│       ├── dispatch.ts
-│       └── invoice.ts
-├── .env.example
-├── next.config.ts
+│   ├── app/                       # Next.js App Router pages
+│   │   ├── page.tsx               # Loading & dispatch entry (/)
+│   │   ├── invoice/page.tsx       # Pre-printed A4 GST Tax Invoice (/invoice)
+│   │   ├── dues/page.tsx          # Pending freight & extra charges ledger (/dues)
+│   │   ├── ocr/page.tsx           # Client-side challan & GP OCR scanner (/ocr)
+│   │   ├── profile/page.tsx       # Company & party profile manager (/profile)
+│   │   ├── calibration/page.tsx   # Printer alignment calibration (/calibration)
+│   │   ├── privacy/page.tsx       # Privacy Policy (/privacy)
+│   │   └── terms/page.tsx         # Terms and Conditions (/terms)
+│   ├── components/                # Dispatch, Invoice, Dues, and OCR UI modules
+│   ├── config/                    # Invoice print coordinates & OCR keyword rules
+│   ├── lib/                       # Invoice math, INR formatting, OCR extractor, local storage
+│   └── types/                     # TypeScript schemas for dispatch, invoice, dues, and OCR
 ├── package.json
-└── tsconfig.json
+└── README.md
 ```
 
-## Setup and Run Locally
+## Quick Start
 
-1. Install dependencies:
+### 1. Install Dependencies & Run Dev Server
 
 ```bash
 npm install
-```
-
-2. Place a scan of your pre-printed A4 invoice paper at `public/invoice-template.png` for the faint live overlay preview.
-3. Start the development server:
-
-```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`.
+Open `http://localhost:3000` in your browser.
 
-## Printer Calibration & Layout Config
-
-- Edit millimetre positions (`x`, `y`, `width`, `fontSizePt`, `align`) for all fields and table columns in `src/config/invoiceLayout.ts` without touching UI components.
-- Open `/calibration` to print crosshairs and field boxes onto blank template paper and adjust per-browser X/Y offsets (`0.5 mm` steps) and scale.
-- In the browser print dialog, set **Scale: 100%**, **Margins: None**, and **Headers and footers: Off**.
-
-## Production Build
+### 2. Production Build & Tests
 
 ```bash
+npm run test:ocr
+npm run test:money
 npm run build
-npm run start
 ```
 
-## Deploy to Vercel
+## Core Pipeline & Modules
 
-1. Push to `main` on `tyranthOM/ujwala-roadways` (auto-deploys to Vercel).
-2. Configure any environment variables from `.env.example` in Vercel Project Settings.
+1. **Loading & Dispatch (`/`):** Records party-wise loading entries, bale counts, and LR details offline-first with instant WhatsApp dispatch summaries.
+2. **Pre-Printed GST Tax Invoice (`/invoice` & `/calibration`):** Computes GST line items, converts totals to Indian Rupees in words, and aligns A4 overlay prints for pre-printed stationery.
+3. **Dues Dashboard (`/dues`):** Tracks pending freight and extra charges by month and party, visualizes daily pending balances, records partial/full payments, and generates printable statement drafts.
+4. **OCR Challan & GP Scanner (`/ocr`):** Converts PDFs (`pdfjs-dist`) and photos locally via `tesseract.js`, extracts party/challan/GP fields with confidence scoring and learned company keyword rules, and exports verified records to CSV without uploading images to any server.
+5. **Profiles & Legal (`/profile`, `/privacy`, `/terms`):** Manages reusable company/party master records and documents local-first browser storage policies.
+
+## Technical Notes
+
+- **Zero-Server Privacy for OCR & Ledger Data:** All OCR recognition (`tesseract.js` + `pdf.worker.min.mjs`) and operational storage (`ocrStorage.ts`, `duesStorage.ts`, `storage.ts`) run entirely inside the browser.
+- **Consolidated Suite:** Incorporates the `ujwala-ocr` and `ujwala-dues` modules alongside the core `ujwala-roadways` dispatch and GST invoicing platform.
