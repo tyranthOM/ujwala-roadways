@@ -39,6 +39,7 @@ export function ScanUploader({ inputRef, onScanned }: ScanUploaderProps) {
 
   const [language, setLanguage] = useState("eng");
   const [isScanning, setIsScanning] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [progressPct, setProgressPct] = useState(0);
   const [progressLabel, setProgressLabel] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -177,15 +178,30 @@ export function ScanUploader({ inputRef, onScanned }: ScanUploaderProps) {
   };
 
   return (
-    <section className="border border-slate-200 rounded-md bg-white p-4 sm:p-6 space-y-4">
+    <section
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!isScanning) setIsDragging(true);
+      }}
+      onDragLeave={() => setIsDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setIsDragging(false);
+        if (!isScanning && e.dataTransfer.files.length > 0) {
+          void handleFiles(e.dataTransfer.files);
+        }
+      }}
+      className={`border rounded-md bg-white p-5 sm:p-6 space-y-5 transition-colors ${
+        isDragging ? "border-[#2d7a5e] bg-[#2d7a5e]/[0.03]" : "border-slate-200"
+      }`}
+    >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-base sm:text-lg font-semibold text-slate-900">
-            Scan Challan, Delivery Note, or Gate Pass
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Supports phone camera, multi-image batches, and multi-page PDFs.
-            Sideways photos are rotated automatically.
+          <h3 className="text-base sm:text-lg font-semibold text-slate-900">
+            Scan or Drop Challan, Delivery Note, or Gate Pass
+          </h3>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Drop JPG, PNG, or multi-page PDF files here, or use your device camera. Sideways scans rotate automatically.
           </p>
         </div>
 

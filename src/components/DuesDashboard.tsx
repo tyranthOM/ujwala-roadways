@@ -27,8 +27,6 @@ import { DraftStatementModal } from "./DraftStatementModal";
 import { DueDetailModal } from "./DueDetailModal";
 import { DueFormModal } from "./DueFormModal";
 import { DuesTable } from "./DuesTable";
-import { Footer } from "./Footer";
-import { Header } from "./Header";
 import { MonthSwitcher } from "./MonthSwitcher";
 import { SummaryCards } from "./SummaryCards";
 
@@ -142,11 +140,8 @@ export function DuesDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-white flex flex-col">
-      <Header />
-
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-        <div className="no-print flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-200">
+    <div className="space-y-6">
+      <div className="no-print flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-200">
           <div>
             <h2 className="text-xl font-semibold tracking-tight text-[#2c3a40]">
               Dues Dashboard
@@ -275,7 +270,6 @@ export function DuesDashboard() {
             />
           </>
         )}
-      </main>
 
       {selectedEntry && (
         <DueDetailModal
@@ -299,7 +293,6 @@ export function DuesDashboard() {
           onCancel={() => setEditingEntry(undefined)}
         />
       )}
-      <Footer />
     </div>
   );
 }
